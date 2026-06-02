@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harrison's Internal Medicine Board Review Portal</title>
+    <!-- Tailwind CSS for modern, responsive UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Smooth state transitions */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white py-6 shadow-md">
+        <div class="max-w-4xl mx-auto px-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight">Harrison's Board Review</h1>
+                <p class="text-xs text-indigo-200 mt-1">Internal Medicine Board Prep &amp; Mock Exam Portal</p>
+            </div>
+            <div class="text-right">
+                <span class="bg-indigo-600/50 text-indigo-100 text-xs px-2.5 py-1 rounded-full border border-indigo-400/30">Mock &amp; Quiz Engine v1.1</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-4xl w-full mx-auto p-4 sm:py-8">
+        
+        <!-- Step 1: Configuration View -->
+        <section id="setup-view" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sm:p-8 fade-in">
+            <h2 class="text-xl font-bold text-slate-900 mb-6">Create Your Custom Exam Session</h2>
+            
+            <div class="space-y-6">
+                <!-- Mode Choice -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-3">Select Mode</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label class="relative border-2 border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-indigo-500 transition-all [&:has(input:checked)]:border-indigo-600 [&:has(input:checked)]:bg-indigo-50/40">
+                            <input type="radio" name="mode" value="quiz" checked class="sr-only" id="mode-quiz">
+                            <span class="font-bold text-slate-900 block">Interactive Quiz Mode</span>
+                            <span class="text-xs text-slate-500 mt-1">Explanations and feedback are revealed immediately after answering each question. Best for active learning.</span>
+                        </label>
+                        <label class="relative border-2 border-slate-200 rounded-xl p-4 flex flex-col justify-between cursor-pointer hover:border-indigo-500 transition-all [&:has(input:checked)]:border-indigo-600 [&:has(input:checked)]:bg-indigo-50/40">
+                            <input type="radio" name="mode" value="mock" class="sr-only" id="mode-mock">
+                            <span class="font-bold text-slate-900 block">Mock Test Mode</span>
+                            <span class="text-xs text-slate-500 mt-1">Answer all questions sequentially. Detailed performance analysis and Harrison's-based explanations are shown at the end.</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Category Choices -->
+                <div>
+                    <label for="category-select" class="block text-sm font-semibold text-slate-700 mb-2">Internal Medicine Specialty Field</label>
+                    <select id="category-select" class="w-full border border-slate-200 rounded-lg p-3 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                        <option value="all">All Specialties (Mixed Exam)</option>
+                        <option value="Pulmonary">Pulmonary Medicine</option>
+                        <option value="Gastroenterology">Gastroenterology &amp; Hepatology</option>
+                        <option value="Endocrinology">Endocrinology, Diabetes &amp; Metabolism</option>
+                        <option value="Hematology/Oncology">Hematology/Oncology</option>
+                        <option value="Rheumatology">Rheumatology</option>
+                        <option value="Nephrology">Nephrology &amp; Hypertension</option>
+                        <option value="Infectious Disease">Infectious Disease</option>
+                    </select>
+                </div>
+
+                <!-- Number of Questions Dynamic Option -->
+                <div>
+                    <label for="count-select" class="block text-sm font-semibold text-slate-700 mb-2">Number of Questions</label>
+                    <select id="count-select" class="w-full border border-slate-200 rounded-lg p-3 bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all">
+                        <!-- Filled Dynamically by JS -->
+                    </select>
+                </div>
+
+                <!-- Launch -->
+                <button id="start-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-4 px-6 rounded-xl transition-all shadow-md shadow-indigo-200 flex justify-center items-center space-x-2">
+                    <span>Generate Session</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 2: Active Exam/Quiz View -->
+        <section id="exam-view" class="hidden bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sm:p-8 fade-in">
+            <!-- Exam Progress Bar & Status -->
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <span id="active-badge" class="bg-indigo-50 text-indigo-700 text-xs font-bold tracking-wide uppercase px-3 py-1 rounded-md">Quiz Mode</span>
+                    <span id="specialty-badge" class="ml-2 bg-slate-100 text-slate-600 text-xs font-medium px-3 py-1 rounded-md">Pulmonary</span>
+                </div>
+                <div class="text-sm font-semibold text-slate-500">
+                    Question <span id="current-q-num" class="text-indigo-600">1</span> of <span id="total-q-num">10</span>
+                </div>
+            </div>
+
+            <!-- Progress Indicator bar -->
+            <div class="w-full bg-slate-100 h-2 rounded-full mb-8 overflow-hidden">
+                <div id="progress-bar" class="bg-indigo-600 h-2 rounded-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- Question Box -->
+            <div class="mb-8">
+                <p id="question-text" class="text-lg font-medium text-slate-900 leading-relaxed">
+                    A 64-year-old male with a 40 pack-year smoking history presents with worsening dyspnea...
+                </p>
+            </div>
+
+            <!-- Answers (Options Container) -->
+            <div class="space-y-4 mb-8" id="options-container">
+                <!-- Dynamically Rendered Option Cards -->
+            </div>
+
+            <!-- Live Quiz Mode Explanation Card -->
+            <div id="quiz-feedback" class="hidden bg-slate-50 border border-slate-100 rounded-xl p-5 mb-8 fade-in">
+                <div class="flex items-start space-x-3">
+                    <div id="feedback-icon-container" class="mt-0.5 rounded-full p-1.5">
+                        <!-- Icon injected by JS -->
+                    </div>
+                    <div>
+                        <h4 id="feedback-title" class="font-bold text-sm text-slate-900">Explanation</h4>
+                        <p id="explanation-text" class="text-sm text-slate-600 mt-2 leading-relaxed">
+                            Harrison's reference content...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Bar -->
+            <div class="flex justify-between items-center border-t border-slate-100 pt-6">
+                <button id="prev-btn" class="border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2.5 px-5 rounded-lg transition-all flex items-center space-x-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l-7 7m7-7h18"></path></svg>
+                    <span>Previous</span>
+                </button>
+                
+                <!-- Quick Navigation Grid for Mock Exams -->
+                <div id="grid-nav-container" class="hidden sm:flex space-x-1.5">
+                    <!-- Dynamic mini dots -->
+                </div>
+
+                <button id="next-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-6 rounded-lg transition-all flex items-center space-x-2">
+                    <span id="next-btn-text">Next Question</span>
+                    <svg id="next-btn-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 3: Analysis & Results View -->
+        <section id="results-view" class="hidden space-y-8 fade-in">
+            <!-- Results Header Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sm:p-8 text-center">
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Session Assessment Completed</h2>
+                <p class="text-sm text-slate-500 mb-6">Performance feedback mapped to Harrison's Principles of Internal Medicine</p>
+
+                <!-- Score Meter -->
+                <div class="relative w-40 h-40 mx-auto mb-6 flex items-center justify-center">
+                    <!-- SVG Circular Progress Bar -->
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="80" cy="80" r="70" stroke-width="10" stroke="#f1f5f9" fill="transparent"/>
+                        <circle id="score-ring" cx="80" cy="80" r="70" stroke-width="10" stroke="#4f46e5" stroke-dasharray="440" stroke-dashoffset="440" stroke-linecap="round" fill="transparent" class="transition-all duration-1000"/>
+                    </svg>
+                    <div class="absolute flex flex-col items-center">
+                        <span id="percentage-score" class="text-4xl font-black text-slate-800">0%</span>
+                        <span id="fraction-score" class="text-sm text-slate-500 font-medium mt-1">0 / 0 correct</span>
+                    </div>
+                </div>
+
+                <div class="max-w-md mx-auto">
+                    <h3 id="rank-badge" class="text-xl font-bold text-slate-800 mb-2">Category Review Advised</h3>
+                    <p id="rank-description" class="text-sm text-slate-600 leading-relaxed mb-6">
+                        Good effort. Harrison's suggests focused core revision on weak domains to enhance clinical correlation profiles before sitting the board examination.
+                    </p>
+                </div>
+
+                <button id="restart-btn" class="border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 font-semibold py-3 px-8 rounded-xl transition-all">
+                    Configure New Test
+                </button>
+            </div>
+
+            <!-- Subject Breakdown Analysis -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sm:p-8">
+                <h3 class="text-lg font-bold text-slate-950 mb-4">Diagnostic Performance by Specialty</h3>
+                <div id="subject-bars-container" class="space-y-4">
+                    <!-- Dynamic Progress Bars -->
+                </div>
+            </div>
+
+            <!-- Comprehensive Question-by-Question Review -->
+            <div class="space-y-6">
+                <h3 class="text-lg font-bold text-slate-950 px-1">Explanations &amp; Academic Reference Review</h3>
+                <div id="review-cards-container" class="space-y-6">
+                    <!-- Dynamic review cards -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 py-6 border-t border-slate-850 mt-12 text-center text-xs">
+        <div class="max-w-4xl mx-auto px-4">
+            <p>&copy; Harrison's-Aligned Board Practice Portal. Designed for exam preparation use.</p>
+            <p class="mt-1 text-slate-600">Disclaimer: This simulator is an educational aid. Clinical choices should adhere directly to active institution guidelines and the latest published Harrison's Principles of Internal Medicine editions.</p>
+        </div>
+    </footer>
+
+    <!-- Logic Script containing Question Bank and Engine -->
+    <script>
+        // High-Yield Board-Style MCQ Bank referencing Harrison's Principles of Internal Medicine
+        const questionBank = [
+            {
+                id: 1,
+                category: "Pulmonary",
+                question: "A 64-year-old male with a 40 pack-year smoking history presents with worsening dyspnea and productive cough. His spirometry shows an FEV1/FVC ratio of 0.55 and FEV1 of 45% predicted. He has experienced three exacerbations requiring systemic corticosteroids in the past 12 months. According to the current GOLD guidelines referenced in Harrison's, which of the following is the most appropriate long-term maintenance approach?",
+                options: [
+                    "Short-acting beta-agonist (SABA) on an as-needed basis only",
+                    "Long-acting beta-agonist (LABA) monotherapy",
+                    "Combination Long-Acting Muscarinic Antagonist (LAMA) + LABA therapy (with addition of an Inhaled Corticosteroid [ICS] if blood eosinophils are ≥ 300 cells/µL)",
+                    "Oral prednisone daily maintenance"
+                ],
+                correctIndex: 2,
+                explanation: "According to Harrison's Principles of Internal Medicine (COPD Chapter), patients with frequent exacerbations (≥2 outpatient exacerbations or ≥1 leading to hospitalization) fall into high-risk groups (Group E under refined GOLD classifications). The recommended initial therapy is a dual bronchodilator combination (LAMA + LABA). If blood eosinophils are ≥ 300 cells/µL, an ICS is integrated (triple therapy). Monotherapy is insufficient, and daily systemic oral prednisone is avoided due to long-term systemic toxicities."
+            },
+            {
+                id: 2,
+                category: "Pulmonary",
+                question: "A 45-year-old female presents with progressive exertional dyspnea and dry cough. High-resolution computed tomography (HRCT) of the chest shows bilateral subpleural, basal-predominant reticular abnormalities with honeycombing and traction bronchiectasis. Comprehensive history reveals no systemic signs or occupational/environmental exposures. Which of the following is the indicated management pathway?",
+                options: [
+                    "High-dose systemic oral glucocorticoid monotherapy",
+                    "Initiation of antifibrotic therapy with Pirfenidone or Nintedanib",
+                    "Empiric immunosuppression with Methotrexate and Infliximab",
+                    "Aggressive serial chest physical therapy and avoidance of prescription therapy"
+                ],
+                correctIndex: 1,
+                explanation: "This patient exhibits diagnostic features of a Usual Interstitial Pneumonia (UIP) pattern on HRCT, characteristic of Idiopathic Pulmonary Fibrosis (IPF). Harrison's emphasizes that immunosuppressive therapy (glucocorticoids + azathioprine) is associated with increased hospitalization and death in IPF. Randomized clinical trials have demonstrated that antifibrotic agents (Pirfenidone or Nintedanib) significantly slow down the decline in FVC and are the standard of care."
+            },
+            {
+                id: 3,
+                category: "Pulmonary",
+                question: "A 32-year-old male with persistent asthma presents for evaluation. He currently takes daily low-dose inhaled corticosteroids (ICS) and uses a short-acting beta-agonist (SABA) as needed, but reports nocturnal awakening due to wheezing 3 times per week. According to the Global Initiative for Asthma (GINA) recommendations detailed in Harrison's, what is the preferred next step in controller therapy?",
+                options: [
+                    "Discontinue the daily ICS and transition the patient to LABA monotherapy",
+                    "Switch to a combination low-dose ICS-formoterol as both maintenance and reliever therapy (MART protocol)",
+                    "Discontinue daily ICS and initiate daily oral Montelukast",
+                    "Start daily low-dose oral Prednisone"
+                ],
+                correctIndex: 1,
+                explanation: "Under active GINA recommendations highlighted in Harrison's, the preferred pathway (Track 1) advocates for the use of low-dose ICS-formoterol as both the daily controller and the quick-relief rescue inhaler (Maintenance and Reliever Therapy, or MART). This significantly reduces the risk of severe exacerbations compared to using a SABA reliever. LABA monotherapy is strictly contraindicated in asthma because of the risk of severe life-threatening bronchospasm."
+            },
+            {
+                id: 4,
+                category: "Gastroenterology",
+                question: "A 28-year-old female presents with chronic watery diarrhea, bloating, and unexplained weight loss. Serological screen reveals a positive IgA anti-tissue transglutaminase (tTG) antibody, but total serum IgA is found to be undetectable. Which of the following is the most appropriate next step in confirming a diagnosis of Celiac Disease?",
+                options: [
+                    "Initiate a strict gluten-free diet without further testing, as the initial IgA tTG confirms the diagnosis",
+                    "Obtain IgG-based serologic testing (such as IgG tTG and IgG deamidated gliadin peptide [DGP]) combined with upper endoscopy with duodenal biopsy",
+                    "Order a colonoscopy with random mucosal biopsies to evaluate for microscopic colitis",
+                    "Reassure the patient that celiac disease is excluded, as the IgA tTG test is invalid"
+                ],
+                correctIndex: 1,
+                explanation: "According to Harrison's, selective IgA deficiency is significantly overrepresented in patients with celiac disease (occurring in ~2-3%). If total IgA is deficient, IgA-based serologies (like IgA tTG) will yield false-negative results. When IgA deficiency is confirmed, IgG-based serology (IgG tTG, IgG DGP) must be performed. A small bowel (duodenal) biopsy showing intraepithelial lymphocytosis, crypt hyperplasia, and villous atrophy remains the diagnostic standard."
+            },
+            {
+                id: 5,
+                category: "Gastroenterology",
+                question: "A 35-year-old male with long-standing ulcerative colitis presents with severe bloody diarrhea, high fever, and abdominal distension. A plain abdominal radiograph demonstrates a transverse colon diameter of 6.5 cm with loss of haustral markings. His heart rate is 120 bpm and white blood cell count is 21,000/µL. What is the immediate indicated management?",
+                options: [
+                    "Urgent screening colonoscopy with multiple mucosal biopsies to evaluate disease severity",
+                    "Resuscitation with intravenous fluids, broad-spectrum antibiotics, intravenous corticosteroids, and immediate surgical consultation",
+                    "Schedule elective colectomy in 4 to 6 weeks while optimizing diet",
+                    "High-dose oral Loperamide (4 mg every 4 hours) to reduce bowel frequency"
+                ],
+                correctIndex: 1,
+                explanation: "This patient exhibits signs of Toxic Megacolon, a life-threatening complication of ulcerative colitis. Diagnostic criteria include colonic dilation (>6 cm on imaging) and signs of systemic toxicity (fever, tachycardia, leukocytosis, anemia). Harrison's emphasizes immediate resuscitation with IV fluids, broad-spectrum empiric antibiotics, IV glucocorticoids, and absolute avoidance of antimotility agents (like loperamide), which can precipitate perforation. Early surgical consultation is mandatory."
+            },
+            {
+                id: 6,
+                category: "Gastroenterology",
+                question: "A 42-year-old female presents with acute, unrelenting epigastric pain radiating to her back, accompanied by nausea and vomiting. Her serum lipase is 1,200 U/L. An ultrasound reveals cholelithiasis but no common bile duct dilation. Which of the following parameters is most essential to guide fluid resuscitation in the first 24 hours of management?",
+                options: [
+                    "Aggressive hydration with Lactated Ringer's solution, monitored via clinical indicators, serial blood urea nitrogen (BUN), and hematocrit values",
+                    "Fluid restriction to prevent third-spacing and pulmonary edema",
+                    "Immediate administration of Dextrose 5% in water (D5W) at a slow maintenance rate of 50 mL/hour",
+                    "Aggressive transfusion of packed red blood cells to maintain a target hemoglobin > 15 g/dL"
+                ],
+                correctIndex: 0,
+                explanation: "According to Harrison's, early aggressive fluid resuscitation (usually with Lactated Ringer's) is critical in the first 12–24 hours of acute pancreatitis to preserve pancreatic microcirculation and prevent necrosis. Resuscitation should be carefully guided by objective parameters: vitals, urine output, and reduction in hematocrit and BUN levels over the first 24 hours to ensure adequate tissue perfusion."
+            },
+            {
+                id: 7,
+                category: "Endocrinology",
+                question: "A 48-year-old male is evaluated for refractory hypertension. Despite adherence to a three-drug regimen (including an ACE inhibitor and a calcium channel blocker), his clinic blood pressure averages 165/105 mmHg. Blood chemistry reveals a serum potassium of 3.1 mEq/L. What is the recommended screening test for this patient?",
+                options: [
+                    "24-hour urinary free cortisol excretion rate",
+                    "Plasma aldosterone concentration to plasma renin activity (PAC/PRA) ratio",
+                    "Plasma free metanephrines level",
+                    "Oral glucose tolerance test with growth hormone measurement"
+                ],
+                correctIndex: 1,
+                explanation: "The clinical presentation of refractory hypertension coupled with hypokalemia is highly suggestive of primary aldosteronism (Conn's syndrome). Harrison's outlines the initial screening step as measuring the ratio of Plasma Aldosterone Concentration to Plasma Renin Activity (PAC/PRA ratio). A ratio > 20-30, paired with an absolute aldosterone level > 15 ng/dL, represents a positive screening result that warrants secondary confirmatory testing."
+            },
+            {
+                id: 8,
+                category: "Endocrinology",
+                question: "A 31-year-old female presents with worsening fatigue, progressive weight loss, orthostasis, and hyperpigmentation of the palmar creases. Laboratory evaluation reveals serum sodium of 128 mEq/L and potassium of 5.6 mEq/L. You suspect primary adrenal insufficiency. What is the definitive diagnostic test?",
+                options: [
+                    "Single morning serum cortisol measurement",
+                    "24-hour urinary metanephrines collection",
+                    "Cosyntropin (ACTH) stimulation test",
+                    "Insulin tolerance test"
+                ],
+                correctIndex: 2,
+                explanation: "Primary adrenal insufficiency (Addison's disease) is characterized by mineralocorticoid and glucocorticoid deficiency, leading to hyponatremia, hyperkalemia, and compensatory ACTH hypersecretion (causing hyperpigmentation). According to Harrison's, the diagnostic standard is the Cosyntropin (ACTH) stimulation test. A subnormal cortisol response (< 18–20 mcg/dL) measured 30 to 60 minutes after synthetic ACTH administration confirms adrenal insufficiency."
+            },
+            {
+                id: 9,
+                category: "Endocrinology",
+                question: "A 35-year-old female is found to have a thyroid stimulating hormone (TSH) level of 7.2 mIU/L (normal range: 0.4–4.5 mIU/L) with a normal free T4 level. She is asymptomatic, has no history of cardiovascular disease, and has positive anti-thyroid peroxidase (TPO) antibodies. Which of the following is the most appropriate management approach?",
+                options: [
+                    "Immediate initiation of high-dose Levothyroxine (150 mcg daily)",
+                    "Urgent radioactive iodine ablation of the thyroid gland",
+                    "Monitoring TSH annually, but initiating low-dose Levothyroxine is highly reasonable given positive TPO antibodies to prevent progression",
+                    "Initiate high-dose Propylthiouracil (PTU)"
+                ],
+                correctIndex: 2,
+                explanation: "This patient exhibits subclinical hypothyroidism (elevated TSH, normal free T4). According to Harrison's, treatment with Levothyroxine is highly recommended if TSH exceeds 10 mIU/L. For TSH values between 5 and 10 mIU/L, initiating low-dose thyroid replacement is highly reasonable in the presence of symptoms, a goiter, pregnancy, or positive anti-TPO antibodies (which predict a higher annual rate of progression to overt hypothyroidism)."
+            },
+            {
+                id: 10,
+                category: "Hematology/Oncology",
+                question: "A 55-year-old female is hospitalized for deep vein thrombosis and started on intravenous unfractionated heparin. On day 6 of therapy, her platelet count drops from 250,000/µL to 90,000/µL. She has no signs of active bleeding. What is the most critical next step in management?",
+                options: [
+                    "Discontinue all heparin immediately and initiate a non-heparin anticoagulant, such as Argatroban",
+                    "Order an emergency transfusion of pooled platelets to bring her count above 150,000/µL",
+                    "Discontinue unfractionated heparin and transition the patient to Enoxaparin (LMWH)",
+                    "Continue unfractionated heparin and re-evaluate the platelet count in 24 hours"
+                ],
+                correctIndex: 0,
+                explanation: "This patient presents with a classic timeline for Heparin-Induced Thrombocytopenia (HIT): a >50% drop in platelet count occurring 5 to 10 days after heparin exposure. Harrison's emphasizes that heparin must be discontinued immediately (including catheter flushes) and an alternative non-heparin anticoagulant (such as Argatroban, Bivalirudin, or Fondaparinux) must be initiated. Transitioning to LMWH is contraindicated due to cross-reactivity, and platelet transfusions are avoided as they can fuel the prothrombotic state."
+            },
+            {
+                id: 11,
+                category: "Hematology/Oncology",
+                question: "A 68-year-old male presents with bone pain and fatigue. Laboratory investigations reveal a hemoglobin of 9.2 g/dL, serum creatinine of 2.1 mg/dL, and serum calcium of 11.5 mg/dL. Serum protein electrophoresis (SPEP) shows an M-protein spike of 3.5 g/dL. Which bone marrow biopsy finding is required to establish a diagnosis of Multiple Myeloma?",
+                options: [
+                    "Presence of clonal bone marrow plasma cells ≥ 10% (or biopsy-proven plasmacytoma)",
+                    "Detection of diagnostic Reed-Sternberg cells",
+                    "Bone marrow blast percentage exceeding 20%",
+                    "Severely hypocellular marrow with diffuse megakaryocyte hyperplasia"
+                ],
+                correctIndex: 0,
+                explanation: "The diagnostic criteria for active Multiple Myeloma, as detailed in Harrison's, require the presence of clonal bone marrow plasma cells ≥ 10% (or a biopsy-proven bone/tissue plasmacytoma) in addition to one or more myeloma-defining events (such as CRAB criteria: Calcium elevation, Renal insufficiency, Anemia, Bone lytic lesions) or specific bone marrow biomarkers (e.g., involved/uninvolved free light chain ratio ≥ 100)."
+            },
+            {
+                id: 12,
+                category: "Hematology/Oncology",
+                question: "A 45-year-old male with newly diagnosed acute myeloid leukemia (AML) is scheduled to start intensive induction chemotherapy. His baseline white blood cell count is 95,000/µL. To prevent clinical Tumor Lysis Syndrome (TLS), which of the following is the most appropriate prophylactic approach?",
+                options: [
+                    "Aggressive intravenous hydration and administration of Rasburicase (or Allopurinol)",
+                    "Initiation of prophylactic hemodialysis immediately prior to chemotherapy",
+                    "Restricting oral fluid intake and clinical acidification of urine",
+                    "Prophylactic administration of oral calcium carbonate to prevent hypocalcemia"
+                ],
+                correctIndex: 0,
+                explanation: "Harrison's states that the management of Tumor Lysis Syndrome (TLS) focuses primarily on prevention. For high-risk patients (e.g., high-grade hematologic malignancies with high white blood cell counts/tumor burden), aggressive intravenous hydration to maintain excellent urine output is paramount. Recombinant urate oxidase (Rasburicase) is preferred in high-risk patients to degrade uric acid, while Allopurinol is used in low-to-intermediate-risk patients to prevent new uric acid synthesis. Urine acidification is obsolete and can promote calcium phosphate precipitation."
+            },
+            {
+                id: 13,
+                category: "Rheumatology",
+                question: "A 28-year-old female presents with arthralgias, a malar rash sparing the nasolabial folds, and photosensitivity. Antinuclear antibody (ANA) testing is highly positive. Which of the following autoantibodies is most specific for Systemic Lupus Erythematosus (SLE) and correlates directly with disease activity and risk of nephritis flares?",
+                options: [
+                    "Anti-double-stranded DNA (anti-dsDNA)",
+                    "Anti-Ro (SS-A)",
+                    "Anti-histone",
+                    "Anti-centromere"
+                ],
+                correctIndex: 0,
+                explanation: "According to Harrison's, while ANA is highly sensitive for SLE, anti-dsDNA and anti-Smith (anti-Sm) are highly specific. Anti-dsDNA titers fluctuate with disease activity and have a strong association with the development and flare of lupus nephritis. Anti-histone is classically associated with drug-induced lupus, and anti-centromere is associated with limited systemic sclerosis (CREST)."
+            },
+            {
+                id: 14,
+                category: "Rheumatology",
+                question: "A 72-year-old female presents with a new-onset, severe left-sided headache, scalp tenderness when brushing her hair, and transient monocular vision loss (amaurosis fugax) in her left eye. Her ESR is 95 mm/hour. What is the most appropriate immediate step in clinical management?",
+                options: [
+                    "Schedule a temporal artery biopsy within 2 weeks and wait for pathological results before starting steroid therapy",
+                    "Initiate immediate high-dose systemic corticosteroids (e.g., Prednisone 60 mg daily or IV Methylprednisolone) to prevent irreversible vision loss, then schedule the biopsy",
+                    "Start low-dose aspirin and re-evaluate her clinical symptoms in 1 week",
+                    "Order an urgent non-contrast head CT and consult neurology for migraine management"
+                ],
+                correctIndex: 1,
+                explanation: "This patient presents with signs of Giant Cell Arteritis (GCA), a medical emergency because of the risk of permanent blindness from ischemic optic neuropathy. Harrison's stresses that high-dose glucocorticoid therapy must be started immediately upon clinical suspicion and must not be delayed for a biopsy. Biopsy remains highly reliable even if performed several days to weeks after corticosteroid initiation."
+            },
+            {
+                id: 15,
+                category: "Rheumatology",
+                question: "A 55-year-old male presents with severe pain, swelling, and redness in his left first metatarsophalangeal (MTP) joint. Synovial fluid aspiration reveals needle-shaped, negatively birefringent crystals under polarized light. His medical history is significant for stage 3 Chronic Kidney Disease (CKD). What is the preferred therapy for this acute flare?",
+                options: [
+                    "Initiate high-dose oral Allopurinol (300 mg daily) immediately",
+                    "Low-dose oral colchicine or systemic/intra-articular corticosteroids",
+                    "High-dose oral Indomethacin (NSAID) therapy",
+                    "Intravenous Pegloticase infusion"
+                ],
+                correctIndex: 1,
+                explanation: "According to Harrison's, acute gout flare treatment includes NSAIDs, colchicine, or glucocorticoids. In a patient with stage 3 CKD, high-dose NSAIDs (like indomethacin) are contraindicated due to risk of worsening renal function. Colchicine must be used in reduced doses and with caution. Corticosteroids (either oral or intra-articular) are highly effective and safe in renal impairment. Urate-lowering therapy (like Allopurinol) should not be initiated or altered during an acute flare."
+            },
+            {
+                id: 16,
+                category: "Nephrology",
+                question: "A 58-year-old male with stage 4 chronic kidney disease presents to the emergency department with general weakness. An electrocardiogram (ECG) reveals tall, peaked T waves and widening of the QRS complex. His serum potassium is measured at 6.8 mEq/L. What is the most immediate clinical intervention?",
+                options: [
+                    "Administer intravenous Calcium Gluconate (or Calcium Chloride)",
+                    "Administer oral Sodium Polystyrene Sulfonate (Kayexalate)",
+                    "Initiate an emergent hemodialysis session without medical stabilization",
+                    "Administer high-dose oral Spironolactone"
+                ],
+                correctIndex: 0,
+                explanation: "The patient has severe hyperkalemia with ECG changes, indicating cardiac membrane instability. Harrison's highlights that the immediate priority is stabilizing the cardiac membrane to prevent fatal ventricular arrhythmias. Intravenous calcium (gluconate or chloride) acts within minutes to stabilize the resting membrane potential. This must be followed by temporary shift therapies (insulin + glucose) and elimination therapies (diuretics, binders, or dialysis)."
+            },
+            {
+                id: 17,
+                category: "Nephrology",
+                question: "A 64-year-old male with advanced cirrhosis and ascites presents with progressive oliguria. His serum creatinine has increased from 1.0 mg/dL to 2.8 mg/dL over the past week. Urinalysis shows normal sediment with no cellular casts, and fractional excretion of sodium (FE_Na) is < 1%. There is no improvement in kidney function after stopping diuretics and giving 2 days of intravenous albumin expansion. What is the most likely diagnosis?",
+                options: [
+                    "Acute Tubular Necrosis (ATN) due to drug-induced nephrotoxicity",
+                    "Hepatorenal Syndrome (HRS)",
+                    "Post-renal obstructive uropathy due to benign prostatic hyperplasia",
+                    "Acute post-infectious glomerulonephritis"
+                ],
+                correctIndex: 1,
+                explanation: "Hepatorenal syndrome (HRS) is a form of functional renal failure in advanced liver disease characterized by intense renal vasoconstriction. Diagnostic criteria (per Harrison's) include a rapid rise in creatinine, lack of response to a 2-day volume expansion challenge with albumin, absence of shock, and exclusion of nephrotoxic drugs or parenchymal kidney disease (confirmed by low FENa and normal urinalysis). Management involves vasoconstrictors (e.g., Terlipressin) combined with albumin."
+            },
+            {
+                id: 18,
+                category: "Nephrology",
+                question: "A patient presents with a serum sodium of 116 mEq/L and is symptomatic with confusion and lethargy. The rate of correction of hyponatremia should be carefully limited to prevent which of the following devastating neurological complications?",
+                options: [
+                    "Wernicke's encephalopathy",
+                    "Osmotic Demyelination Syndrome (Central Pontine Myelinolysis)",
+                    "Cerebral edema and brain herniation",
+                    "Subarachnoid hemorrhage"
+                ],
+                correctIndex: 1,
+                explanation: "According to Harrison's, rapid correction of chronic severe hyponatremia (>8–10 mEq/L in 24 hours) can lead to Osmotic Demyelination Syndrome (formerly Central Pontine Myelinolysis). It manifests as dysphagia, dysarthria, spastic quadriparesis, and pseudobulbar palsy. In contrast, under-correction can lead to cerebral edema, so careful monitoring is crucial."
+            },
+            {
+                id: 19,
+                category: "Infectious Disease",
+                question: "A 24-year-old male presents with a single, painless, indurated ulcer (chancre) on his glans penis. He reports unprotected intercourse 3 weeks ago. Darkfield microscopy of the ulcer fluid shows active spirochetes. What is the first-line treatment of choice?",
+                options: [
+                    "A single dose of intramuscular Benzathine Penicillin G (2.4 million units)",
+                    "Oral Doxycycline (100 mg twice daily) for 28 days",
+                    "Intravenous Ceftriaxone for 14 days",
+                    "Oral Azithromycin (2 g single oral dose)"
+                ],
+                correctIndex: 0,
+                explanation: "According to Harrison's, the first-line, gold-standard therapy for primary, secondary, and early latent syphilis is a single intramuscular dose of Benzathine Penicillin G (2.4 million units). Doxycycline is an alternative only for penicillin-allergic non-pregnant patients."
+            },
+            {
+                id: 20,
+                category: "Infectious Disease",
+                question: "A 65-year-old female presents with fever, altered mental status, and neck stiffness. CSF analysis shows high opening pressure, elevated protein, low glucose, and marked neutrophilic pleocytosis. Gram stain reveals Gram-positive lancet-shaped diplococci. In addition to empiric Ceftriaxone and Vancomycin, which adjuvant therapy should be administered before or with the first dose of antibiotics to improve outcomes?",
+                options: [
+                    "Intravenous Dexamethasone",
+                    "Intravenous Mannitol infusion",
+                    "High-dose oral Aspirin",
+                    "Intramuscular Interferon-gamma"
+                ],
+                correctIndex: 0,
+                explanation: "In cases of suspected or proven pneumococcal meningitis (indicated by Gram-positive diplococci, Streptococcus pneumoniae), Harrison's recommends the administration of intravenous Dexamethasone prior to or concurrent with the first dose of antibiotics. This reduces the inflammatory response caused by rapid bacterial lysis, thereby reducing the rate of hearing loss, neurological sequelae, and mortality."
+            },
+            {
+                id: 21,
+                category: "Infectious Disease",
+                question: "A 34-year-old male with advanced HIV infection (CD4 count of 80 cells/µL) is not currently on antiretroviral therapy (ART). In addition to initiating ART, which prophylactic medication should be started immediately to prevent Pneumocystis jirovecii pneumonia (PJP)?",
+                options: [
+                    "Trimethoprim-sulfamethoxazole (TMP-SMX)",
+                    "Azithromycin",
+                    "Fluconazole",
+                    "Ganciclovir"
+                ],
+                correctIndex: 0,
+                explanation: "According to Harrison's, primary prophylaxis against PJP is indicated for all HIV-infected patients with a CD4 count < 200 cells/µL. Trimethoprim-sulfamethoxazole (TMP-SMX) is the first-line agent of choice. It also provides cross-prophylaxis against Toxoplasma gondii when CD4 counts drop below 100 cells/µL."
+            }
+        ];
+
+        // State Management
+        let state = {
+            mode: 'quiz', // 'quiz' or 'mock'
+            category: 'all',
+            totalRequested: 5,
+            questions: [], // subset used for the active exam
+            currentIndex: 0,
+            userAnswers: [], // index of selected answers
+            quizSubmitted: false
+        };
+
+        // DOM elements
+        const setupView = document.getElementById('setup-view');
+        const examView = document.getElementById('exam-view');
+        const resultsView = document.getElementById('results-view');
+        
+        const categorySelect = document.getElementById('category-select');
+        const countSelect = document.getElementById('count-select');
+        const startBtn = document.getElementById('start-btn');
+        
+        const activeBadge = document.getElementById('active-badge');
+        const specialtyBadge = document.getElementById('specialty-badge');
+        const currentQNum = document.getElementById('current-q-num');
+        const totalQNum = document.getElementById('total-q-num');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const quizFeedback = document.getElementById('quiz-feedback');
+        const feedbackIconContainer = document.getElementById('feedback-icon-container');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const explanationText = document.getElementById('explanation-text');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const nextBtnText = document.getElementById('next-btn-text');
+        const nextBtnIcon = document.getElementById('next-btn-icon');
+        const gridNavContainer = document.getElementById('grid-nav-container');
+
+        const percentageScore = document.getElementById('percentage-score');
+        const fractionScore = document.getElementById('fraction-score');
+        const scoreRing = document.getElementById('score-ring');
+        const rankBadge = document.getElementById('rank-badge');
+        const rankDescription = document.getElementById('rank-description');
+        const subjectBarsContainer = document.getElementById('subject-bars-container');
+        const reviewCardsContainer = document.getElementById('review-cards-container');
+        const restartBtn = document.getElementById('restart-btn');
+
+        // On Page Load: initialize the dynamic count selector
+        window.addEventListener('DOMContentLoaded', () => {
+            updateQuestionCountOptions();
+            categorySelect.addEventListener('change', updateQuestionCountOptions);
+            startBtn.addEventListener('click', initExam);
+            prevBtn.addEventListener('click', prevQuestion);
+            nextBtn.addEventListener('click', nextQuestion);
+            restartBtn.addEventListener('click', showSetup);
+        });
+
+        // Helper: Update allowed question count based on selected category pool size
+        function updateQuestionCountOptions() {
+            const category = categorySelect.value;
+            const filtered = category === 'all' 
+                ? questionBank 
+                : questionBank.filter(q => q.category === category);
+            
+            countSelect.innerHTML = '';
+            const maxQuestions = filtered.length;
+            const presets = [3, 5, 10, 15, 20, 21].filter(n => n <= maxQuestions);
+            
+            // Add custom steps
+            presets.forEach(num => {
+                const opt = document.createElement('option');
+                opt.value = num;
+                opt.textContent = `${num} Questions`;
+                countSelect.appendChild(opt);
+            });
+
+            // Fallback if none exist
+            if (presets.length === 0 && maxQuestions > 0) {
+                const opt = document.createElement('option');
+                opt.value = maxQuestions;
+                opt.textContent = `${maxQuestions} Questions (All)`;
+                countSelect.appendChild(opt);
+            }
+        }
+
+        // Fisher-Yates shuffle algorithm to randomize questions
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Initialize Exam Settings
+        function initExam() {
+            const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+            const selectedCategory = categorySelect.value;
+            const selectedCount = parseInt(countSelect.value, 10);
+
+            // Filter
+            let pool = selectedCategory === 'all'
+                ? [...questionBank]
+                : questionBank.filter(q => q.category === selectedCategory);
+
+            // Randomize
+            pool = shuffle(pool);
+
+            // Set state
+            state.mode = selectedMode;
+            state.category = selectedCategory;
+            state.totalRequested = Math.min(selectedCount, pool.length);
+            state.questions = pool.slice(0, state.totalRequested);
+            state.currentIndex = 0;
+            state.userAnswers = new Array(state.totalRequested).fill(null);
+            state.quizSubmitted = false;
+
+            // Transition UI View
+            setupView.classList.add('hidden');
+            examView.classList.remove('hidden');
+            resultsView.classList.add('hidden');
+
+            renderQuestion();
+        }
+
+        // Render Current Question card
+        function renderQuestion() {
+            const currentQ = state.questions[state.currentIndex];
+            
+            // Badges & Progress Indicators
+            activeBadge.textContent = state.mode === 'quiz' ? 'Interactive Quiz' : 'Mock Board Exam';
+            activeBadge.className = state.mode === 'quiz' 
+                ? 'bg-emerald-50 text-emerald-700 text-xs font-bold tracking-wide uppercase px-3 py-1 rounded-md'
+                : 'bg-indigo-50 text-indigo-700 text-xs font-bold tracking-wide uppercase px-3 py-1 rounded-md';
+
+            specialtyBadge.textContent = currentQ.category;
+            currentQNum.textContent = state.currentIndex + 1;
+            totalQNum.textContent = state.totalRequested;
+
+            const progressPercentage = ((state.currentIndex + 1) / state.totalRequested) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+
+            questionText.textContent = currentQ.question;
+
+            // Render Options
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+            
+            currentQ.options.forEach((opt, index) => {
+                const button = document.createElement('button');
+                button.className = "w-full text-left p-4 rounded-xl border-2 transition-all flex items-start space-x-3 text-sm sm:text-base focus:outline-none ";
+                
+                // Set default styles
+                button.className += "border-slate-200 hover:border-slate-300 hover:bg-slate-50/50";
+
+                // Letter circle design
+                let badgeClass = "bg-slate-100 text-slate-700";
+                
+                // If answer is recorded
+                const userSelected = state.userAnswers[state.currentIndex];
+                
+                if (state.mode === 'quiz' && userSelected !== null) {
+                    // Quiz evaluation view logic
+                    button.disabled = true;
+                    if (index === currentQ.correctIndex) {
+                        button.className = button.className.replace("border-slate-200", "border-emerald-500 bg-emerald-50 text-emerald-950 font-medium");
+                        badgeClass = "bg-emerald-500 text-white";
+                    } else if (index === userSelected) {
+                        button.className = button.className.replace("border-slate-200", "border-red-400 bg-red-50 text-red-950");
+                        badgeClass = "bg-red-500 text-white";
+                    } else {
+                        button.className += " opacity-60";
+                    }
+                } else {
+                    // Mock test or unanswered quiz view logic
+                    if (userSelected === index) {
+                        button.className = button.className.replace("border-slate-200", "border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold");
+                        badgeClass = "bg-indigo-600 text-white";
+                    }
+                }
+
+                button.innerHTML = `
+                    <span class="w-6 h-6 flex-shrink-0 flex items-center justify-center rounded-full text-xs font-bold ${badgeClass}">${letters[index]}</span>
+                    <span class="leading-relaxed">${opt}</span>
+                `;
+
+                if (state.mode === 'mock' || userSelected === null) {
+                    button.addEventListener('click', () => selectOption(index));
+                }
+
+                optionsContainer.appendChild(button);
+            });
+
+            // Interactive Progress Grid for Mock Tests
+            if (state.mode === 'mock') {
+                gridNavContainer.classList.remove('hidden');
+                renderGridNav();
+            } else {
+                gridNavContainer.classList.add('hidden');
+            }
+
+            // Interactive Quiz Mode Explanation Panel
+            if (state.mode === 'quiz' && state.userAnswers[state.currentIndex] !== null) {
+                const userSel = state.userAnswers[state.currentIndex];
+                const isCorrect = userSel === currentQ.correctIndex;
+
+                quizFeedback.classList.remove('hidden');
+                explanationText.textContent = currentQ.explanation;
+                
+                if (isCorrect) {
+                    feedbackIconContainer.className = "mt-0.5 rounded-full p-1.5 bg-emerald-100 text-emerald-800";
+                    feedbackIconContainer.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>`;
+                    feedbackTitle.textContent = "Correct Assessment";
+                    feedbackTitle.className = "font-bold text-sm text-emerald-800";
+                } else {
+                    feedbackIconContainer.className = "mt-0.5 rounded-full p-1.5 bg-red-100 text-red-800";
+                    feedbackIconContainer.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"></path></svg>`;
+                    feedbackTitle.textContent = `Incorrect (Selected option ${letters[userSel]})`;
+                    feedbackTitle.className = "font-bold text-sm text-red-800";
+                }
+            } else {
+                quizFeedback.classList.add('hidden');
+            }
+
+            // Adjust buttons at boundaries
+            prevBtn.disabled = state.currentIndex === 0;
+            prevBtn.className = state.currentIndex === 0
+                ? "border border-slate-200 text-slate-300 py-2.5 px-5 rounded-lg flex items-center space-x-2 cursor-not-allowed"
+                : "border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2.5 px-5 rounded-lg transition-all flex items-center space-x-2";
+
+            // Next / Finish text setup
+            if (state.currentIndex === state.totalRequested - 1) {
+                nextBtnText.textContent = state.mode === 'quiz' ? 'Complete Session' : 'Finish & Analyze';
+                nextBtnIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>`;
+            } else {
+                nextBtnText.textContent = 'Next Question';
+                nextBtnIcon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>`;
+            }
+        }
+
+        // Render Quick Navigation Grid (Mock Exam only)
+        function renderGridNav() {
+            gridNavContainer.innerHTML = '';
+            state.questions.forEach((_, idx) => {
+                const dot = document.createElement('button');
+                dot.className = "w-7 h-7 text-xs rounded-md font-bold transition-all flex items-center justify-center ";
+                
+                if (idx === state.currentIndex) {
+                    dot.className += "bg-indigo-600 text-white ring-2 ring-indigo-300 ring-offset-1";
+                } else if (state.userAnswers[idx] !== null) {
+                    dot.className += "bg-indigo-100 text-indigo-700 border border-indigo-200";
+                } else {
+                    dot.className += "bg-slate-100 text-slate-400 hover:bg-slate-200";
+                }
+
+                dot.addEventListener('click', () => {
+                    state.currentIndex = idx;
+                    renderQuestion();
+                });
+                gridNavContainer.appendChild(dot);
+            });
+        }
+
+        // Action: Selection made
+        function selectOption(index) {
+            state.userAnswers[state.currentIndex] = index;
+            renderQuestion();
+        }
+
+        // Action: Previous Question click
+        function prevQuestion() {
+            if (state.currentIndex > 0) {
+                state.currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        // Action: Next/Complete click
+        function nextQuestion() {
+            if (state.currentIndex < state.totalRequested - 1) {
+                // Check if user answered before moving in Quiz mode
+                if (state.mode === 'quiz' && state.userAnswers[state.currentIndex] === null) {
+                    alert("Please select an option before moving to the next question.");
+                    return;
+                }
+                state.currentIndex++;
+                renderQuestion();
+            } else {
+                // Final submission confirmation check
+                if (state.mode === 'mock') {
+                    const unanswered = state.userAnswers.filter(ans => ans === null).length;
+                    if (unanswered > 0) {
+                        const confirmSubmit = confirm(`You have left ${unanswered} question(s) unanswered. Are you sure you wish to submit the exam for analytical diagnostic profiling?`);
+                        if (!confirmSubmit) return;
+                    }
+                } else {
+                    if (state.userAnswers[state.currentIndex] === null) {
+                        alert("Please select an answer to finalize this session.");
+                        return;
+                    }
+                }
+                evaluateAndShowResults();
+            }
+        }
+
+        // Process Results and Evaluate Score
+        function evaluateAndShowResults() {
+            examView.classList.add('hidden');
+            resultsView.classList.remove('hidden');
+
+            let correctCount = 0;
+            // Structure for performance mapping
+            const performanceData = {};
+
+            state.questions.forEach((q, idx) => {
+                const userChoice = state.userAnswers[idx];
+                const isCorrect = userChoice === q.correctIndex;
+
+                if (isCorrect) correctCount++;
+
+                // Map by specialty category
+                if (!performanceData[q.category]) {
+                    performanceData[q.category] = { total: 0, correct: 0 };
+                }
+                performanceData[q.category].total++;
+                if (isCorrect) performanceData[q.category].correct++;
+            });
+
+            const percent = state.totalRequested > 0 ? Math.round((correctCount / state.totalRequested) * 100) : 0;
+
+            // Render Circle Score Ring animation
+            percentageScore.textContent = `${percent}%`;
+            fractionScore.textContent = `${correctCount} / ${state.totalRequested} Correct`;
+            
+            // Adjust Stroke Dash Offset dynamically
+            const circumference = 440; // matches r=70 stroke-dasharray
+            const offset = circumference - (percent / 100) * circumference;
+            scoreRing.style.strokeDashoffset = offset;
+
+            // Rank Badge classification
+            if (percent >= 85) {
+                rankBadge.textContent = "Board Ready Performance";
+                rankBadge.className = "text-xl font-bold text-emerald-700 mb-2";
+                rankDescription.textContent = "Excellent outcome. This performance reflects robust knowledge depth and fine critical diagnostic capacity across Harrison's chapters. Keep reinforcing high-yield algorithms.";
+            } else if (percent >= 70) {
+                rankBadge.textContent = "Satisfactory Clinical Proficiency";
+                rankBadge.className = "text-xl font-bold text-indigo-700 mb-2";
+                rankDescription.textContent = "Solid conceptual base. A strong performance showing clear grasp of core pathophysiology, though selective clinical algorithm review is recommended.";
+            } else {
+                rankBadge.textContent = "Sub-specialty Revision Advised";
+                rankBadge.className = "text-xl font-bold text-amber-700 mb-2";
+                rankDescription.textContent = "Some critical diagnostic steps or Harrison's core rationales require strengthening. Focus closely on the review card explanations below to bridge clinical knowledge gaps.";
+            }
+
+            // Subject Bars Generation
+            subjectBarsContainer.innerHTML = '';
+            for (const key in performanceData) {
+                const data = performanceData[key];
+                const catPercent = Math.round((data.correct / data.total) * 100);
+                
+                const catRow = document.createElement('div');
+                catRow.className = "space-y-1.5";
+                catRow.innerHTML = `
+                    <div class="flex justify-between text-xs sm:text-sm font-semibold text-slate-700">
+                        <span>${key}</span>
+                        <span>${data.correct}/${data.total} (${catPercent}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                        <div class="bg-indigo-600 h-2.5 rounded-full" style="width: ${catPercent}%"></div>
+                    </div>
+                `;
+                subjectBarsContainer.appendChild(catRow);
+            }
+
+            // Master Review Cards Generation
+            reviewCardsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            state.questions.forEach((q, idx) => {
+                const userChoice = state.userAnswers[idx];
+                const isCorrect = userChoice === q.correctIndex;
+
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl border p-5 sm:p-6 transition-all " + 
+                    (isCorrect ? "border-emerald-200 shadow-sm shadow-emerald-50" : "border-red-200 shadow-sm shadow-red-50");
+
+                let optionsListHtml = '';
+                q.options.forEach((opt, oIdx) => {
+                    let optStyle = "text-slate-600 text-sm py-2 px-3 rounded-lg flex items-center space-x-2 ";
+                    if (oIdx === q.correctIndex) {
+                        optStyle += "bg-emerald-50 text-emerald-950 font-medium border border-emerald-300";
+                    } else if (oIdx === userChoice) {
+                        optStyle += "bg-red-50 text-red-950 border border-red-300";
+                    }
+
+                    optionsListHtml += `
+                        <div class="${optStyle}">
+                            <span class="font-bold mr-1.5">${letters[oIdx]}.</span>
+                            <span>${opt}</span>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="flex items-center space-x-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                            Question ${idx + 1}: ${isCorrect ? 'Correct' : 'Incorrect'}
+                        </span>
+                        <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">${q.category}</span>
+                    </div>
+                    
+                    <p class="text-slate-900 font-medium text-sm sm:text-base mb-4 leading-relaxed">${q.question}</p>
+                    
+                    <div class="space-y-2 mb-4">
+                        ${optionsListHtml}
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-100 rounded-lg p-4 mt-4">
+                        <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide flex items-center mb-1.5">
+                            <svg class="w-4 h-4 mr-1 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                            Harrison's Principles of Internal Medicine Analysis
+                        </h4>
+                        <p class="text-slate-600 text-xs sm:text-sm leading-relaxed">${q.explanation}</p>
+                    </div>
+                `;
+                reviewCardsContainer.appendChild(card);
+            });
+        }
+
+        // Return to Setup Screen
+        function showSetup() {
+            setupView.classList.remove('hidden');
+            examView.classList.add('hidden');
+            resultsView.classList.add('hidden');
+            updateQuestionCountOptions();
+        }
+    </script>
+</body>
+</html>
